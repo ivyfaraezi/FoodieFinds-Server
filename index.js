@@ -58,6 +58,47 @@ app.get("/health", (req, res) => {
   res.send({ status: "OK", timestamp: new Date() });
 });
 
+// ============ USER ROUTES ============
+
+// Save or update user on login/register
+app.post("/api/users", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const usersCollection = db.collection("users");
+
+    const user = req.body;
+    const query = { email: user.email };
+    const options = { upsert: true };
+    const updateDoc = {
+      $set: {
+        ...user,
+        lastLogin: new Date(),
+      },
+      $setOnInsert: {
+        createdAt: new Date(),
+      },
+    };
+    const result = await usersCollection.updateOne(query, updateDoc, options);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Get user by email
+app.get("/api/users/:email", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const usersCollection = db.collection("users");
+
+    const email = req.params.email;
+    const user = await usersCollection.findOne({ email });
+    res.send(user || {});
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
 // Start server
 app.listen(port, () => {
   console.log(`Local Food Lovers Server running on port ${port}`);
