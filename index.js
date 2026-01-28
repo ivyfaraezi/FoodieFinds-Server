@@ -99,6 +99,111 @@ app.get("/api/users/:email", async (req, res) => {
   }
 });
 
+// ============ REVIEW ROUTES ============
+
+// Create a new review
+app.post("/api/reviews", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const reviewsCollection = db.collection("reviews");
+
+    const review = req.body;
+    review.createdAt = new Date();
+
+    const result = await reviewsCollection.insertOne(review);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Get all reviews (sorted by date descending)
+app.get("/api/reviews", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const reviewsCollection = db.collection("reviews");
+
+    const reviews = await reviewsCollection
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+    res.send(reviews);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Get reviews by user email (for My Reviews page)
+app.get("/api/reviews/user/:email", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const reviewsCollection = db.collection("reviews");
+
+    const email = req.params.email;
+    const reviews = await reviewsCollection
+      .find({ userEmail: email })
+      .sort({ createdAt: -1 })
+      .toArray();
+    res.send(reviews);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Get single review by ID
+app.get("/api/reviews/:id", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const reviewsCollection = db.collection("reviews");
+
+    const id = req.params.id;
+    const review = await reviewsCollection.findOne({ _id: new ObjectId(id) });
+    if (!review) {
+      return res.status(404).send({ error: "Review not found" });
+    }
+    res.send(review);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Update review
+app.put("/api/reviews/:id", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const reviewsCollection = db.collection("reviews");
+
+    const id = req.params.id;
+    const updatedReview = req.body;
+    delete updatedReview._id;
+    updatedReview.updatedAt = new Date();
+
+    const result = await reviewsCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updatedReview },
+    );
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Delete review
+app.delete("/api/reviews/:id", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const reviewsCollection = db.collection("reviews");
+
+    const id = req.params.id;
+    const result = await reviewsCollection.deleteOne({
+      _id: new ObjectId(id),
+    });
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
 // Start server
 app.listen(port, () => {
   console.log(`Local Food Lovers Server running on port ${port}`);
