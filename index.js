@@ -117,15 +117,40 @@ app.post("/api/reviews", async (req, res) => {
   }
 });
 
-// Get all reviews (sorted by date descending)
+// Get all reviews (sorted by date descending) with optional search
 app.get("/api/reviews", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const reviewsCollection = db.collection("reviews");
+
+    const { search } = req.query;
+    let query = {};
+
+    // Search by food name using $regex
+    if (search) {
+      query.foodName = { $regex: search, $options: "i" };
+    }
+
+    const reviews = await reviewsCollection
+      .find(query)
+      .sort({ createdAt: -1 })
+      .toArray();
+    res.send(reviews);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Get featured reviews (top 6 by rating)
+app.get("/api/reviews/featured", async (req, res) => {
   try {
     const { db } = await connectToDatabase();
     const reviewsCollection = db.collection("reviews");
 
     const reviews = await reviewsCollection
       .find({})
-      .sort({ createdAt: -1 })
+      .sort({ rating: -1, createdAt: -1 })
+      .limit(6)
       .toArray();
     res.send(reviews);
   } catch (error) {
