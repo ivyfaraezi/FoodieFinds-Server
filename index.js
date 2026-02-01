@@ -229,6 +229,67 @@ app.delete("/api/reviews/:id", async (req, res) => {
   }
 });
 
+// ============ FAVORITES ROUTES ============
+
+// Add to favorites
+app.post("/api/favorites", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const favoritesCollection = db.collection("favorites");
+
+    const favorite = req.body;
+
+    // Check if already favorited
+    const existing = await favoritesCollection.findOne({
+      userEmail: favorite.userEmail,
+      reviewId: favorite.reviewId,
+    });
+
+    if (existing) {
+      return res.status(400).send({ error: "Already in favorites" });
+    }
+
+    favorite.addedAt = new Date();
+    const result = await favoritesCollection.insertOne(favorite);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Get favorites by user email
+app.get("/api/favorites/:email", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const favoritesCollection = db.collection("favorites");
+
+    const email = req.params.email;
+    const favorites = await favoritesCollection
+      .find({ userEmail: email })
+      .sort({ addedAt: -1 })
+      .toArray();
+    res.send(favorites);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
+// Delete a favorite
+app.delete("/api/favorites/:id", async (req, res) => {
+  try {
+    const { db } = await connectToDatabase();
+    const favoritesCollection = db.collection("favorites");
+
+    const id = req.params.id;
+    const result = await favoritesCollection.deleteOne({
+      _id: new ObjectId(id),
+    });
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+
 // Start server
 app.listen(port, () => {
   console.log(`Local Food Lovers Server running on port ${port}`);
