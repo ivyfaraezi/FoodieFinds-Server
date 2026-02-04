@@ -290,7 +290,12 @@ app.delete("/api/favorites/:id", async (req, res) => {
   }
 });
 
-// Start server
-app.listen(port, () => {
-  console.log(`Local Food Lovers Server running on port ${port}`);
-});
+// Start server for local development
+if (process.env.NODE_ENV !== "production") {
+  app.listen(port, () => {
+    console.log(`Local Food Lovers Server running on port ${port}`);
+  });
+}
+
+// Export for Vercel
+export default app;
